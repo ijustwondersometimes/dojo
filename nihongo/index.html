@@ -21,10 +21,10 @@
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --paper:#131517; --surface:#1c1f22; --ink:#ebeeef; --muted:#9aa2a9; --side:#181a1d; --sign1:#2b3036; --sign2:#24282d; --signline:#3d444b;
-  --ai:#7fa6ea; --ai-soft:#262b31; --shu:#ef5b6e; --ok:#6cc08f; --line:#2e3338; color-scheme:dark}}
+  --ai:#7fa6ea; --ai-soft:#262b31; --shu:#f0563f; --ok:#6cc08f; --line:#2e3338; color-scheme:dark}}
 :root[data-theme="dark"]{
   --paper:#131517; --surface:#1c1f22; --ink:#ebeeef; --muted:#9aa2a9; --side:#181a1d; --sign1:#2b3036; --sign2:#24282d; --signline:#3d444b;
-  --ai:#7fa6ea; --ai-soft:#262b31; --shu:#ef5b6e; --ok:#6cc08f; --line:#2e3338; color-scheme:dark}
+  --ai:#7fa6ea; --ai-soft:#262b31; --shu:#f0563f; --ok:#6cc08f; --line:#2e3338; color-scheme:dark}
 *{box-sizing:border-box}
 html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.55}
@@ -84,7 +84,6 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--shu);outline-offset
 .back{display:flex;flex-direction:column;gap:6px;align-items:center}
 .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;max-width:520px;margin-top:8px}
 .choice{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:12px 10px;font-size:18px;min-height:56px}
-.choice:hover{border-color:var(--ai)}
 .choice.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--surface));}
 .choice.wrong{border-color:var(--shu);background:color-mix(in srgb,var(--shu) 14%,var(--surface));}
 .choice:disabled{cursor:default}
@@ -241,12 +240,13 @@ th{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
 .choice{display:flex;align-items:center;gap:14px;text-align:left;background:var(--sign2);padding:12px 16px}
 .choice .k{width:30px;height:30px;border-radius:50%;border:1px solid var(--signline);color:var(--muted);display:grid;place-items:center;font-size:13px;font-weight:600;flex:none}
 .choice .t{flex:1;min-width:0}
-.choice:hover:not(:disabled){border-color:var(--shu)}
-.choice:hover:not(:disabled) .k{background:var(--shu);border-color:var(--shu);color:#fff}
+@media (hover:hover){.choice:hover:not(:disabled){border-color:var(--ai)}.choice:hover:not(:disabled) .k{border-color:var(--ai);color:var(--ai)}}
+.choice:active:not(:disabled){transform:scale(.98)}
+.choice.right .k,.choice.wrong .k{font-size:0}.choice.right .k::after{content:"✓";font-size:16px;font-weight:800}.choice.wrong .k::after{content:"✗";font-size:16px;font-weight:800}
 .choice.right .k{background:var(--ok);border-color:var(--ok);color:#fff}
 .choice.wrong .k{background:var(--shu);border-color:var(--shu);color:#fff}
-.say{border-color:var(--gold);background:transparent;color:var(--gold)}
-.say:hover{background:var(--gold);color:var(--surface)}
+.say{border-color:var(--ai);background:transparent;color:var(--ai);min-height:44px}
+@media (hover:hover){.say:hover{background:var(--ai);color:var(--surface)}}
 @media (max-width:640px){
   .play{grid-template-columns:1fr}
   .side{border-right:0;border-bottom:1px solid var(--line);flex-direction:row;flex-wrap:nowrap;align-items:center;gap:8px 20px;padding:8px 14px}
@@ -291,12 +291,28 @@ h1 small{display:none}
 .news-list li{font-size:15px;line-height:1.45;padding-left:18px;position:relative}
 .news-list li::before{content:"•";position:absolute;left:4px;color:var(--gold)}
 .news-day{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-top:6px}
+
+/* Design-Runde 12/2026: Touch-Ziele, Sprachschalter, Handy-Layout */
+.theme-btn{width:44px;height:44px}
+.lang-btn{width:auto;min-width:44px;height:44px;padding:0 12px}
+.lang-btn .off{opacity:.45;font-weight:500}
+.bar .mode{min-height:40px}
+.st-inline{display:none;font-size:14px;font-weight:700;color:var(--ai)}
+.pick-head .pick-lang{margin-left:auto}
+.pick-x{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:20px;line-height:1;flex:none}
+@media (max-width:640px){
+  .hero{display:none}
+  .play{overflow:clip}
+  .st-inline{display:block}
+  .card .actions{position:sticky;bottom:0;z-index:5;width:100%;padding:14px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,transparent,var(--surface) 40%)}
+  #next{flex:1;min-height:52px;font-size:17px}
+}
 </style>
 </head>
 <body>
 <div class="pick-bg" id="pickDlg" hidden role="dialog" aria-modal="true" aria-labelledby="pickT">
   <div class="pick-box">
-    <div class="pick-head"><h2 id="pickT" data-i18n="pickT">こんにちは! 👋</h2><div class="pick-lang" role="group" aria-label="Sprache / Language"><button type="button" data-plang="de">DE</button><button type="button" data-plang="en">EN</button></div></div>
+    <div class="pick-head"><h2 id="pickT" data-i18n="pickT">こんにちは! 👋</h2><div class="pick-lang" role="group" aria-label="Sprache / Language"><button type="button" data-plang="de">DE</button><button type="button" data-plang="en">EN</button></div><button type="button" class="pick-x" id="pickX" aria-label="Schließen / Close">×</button></div>
     <p class="pick-lead" data-i18n="greet">Lernst du heute wieder ein bisschen Japanisch?</p>
     <div class="pick-step" data-i18n="step1">1 · Welche Schrift?</div>
     <button class="pick" type="button" data-pick="jp"><span class="pk">あ</span><span><b>日本語</b><small data-i18n="pkJp">Kana &amp; Kanji · きゅう</small></span></button>
@@ -975,13 +991,13 @@ h1 small{display:none}
   // ---- Zustand ----
   let deck="num", mode="quiz", script="jp", cur=null, flipped=false;
   let score={ok:0,no:0,streak:0};
-  let best=0, goals=0, pendingReset=false;
+  let best=0, goals=0, pendingReset=false, fresh=true;
   const CAMP=["num","day","greet","date","pol","phr","satz","flos","song","mosi","abuku","sil"];
   const NAMES=Object.assign({},NAMES_DE);
   const EVERY=[...NUM,...DAY,...GREET,...DATE,...POL,...PHR,...SATZ,...FLOS,...SONG,...MOSI,...ABUKU,...SIL];
   let done={}, bonus=false, finale=false, hist={};
   const KEY="nihongodojo";
-  function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem("dojo")||"null");if(s){deck=DECKS[s.deck]?s.deck:deck;mode=s.mode||mode;script=s.script||script;best=s.best||0;goals=s.goals||0;done=s.done||{};hist=s.hist||{};}}catch(e){}}
+  function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem("dojo")||"null");if(s){fresh=false;deck=DECKS[s.deck]?s.deck:deck;mode=s.mode||mode;script=s.script||script;best=s.best||0;goals=s.goals||0;done=s.done||{};hist=s.hist||{};}}catch(e){}}
   function save(){try{localStorage.setItem(KEY,JSON.stringify({deck,mode,script,best,goals,done,hist}))}catch(e){}}
   const pad=n=>String(n).padStart(2,"0");
   const keyOf=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
@@ -1050,7 +1066,11 @@ h1 small{display:none}
   if(API_ON){$("#sideBugWrap").hidden=false;$("#sideBug").onclick=()=>{if(cur)openFb("bug",cur.jp+(cur.kana?" ("+cur.kana+")":"")+" · "+cur.romaji+" = "+cur.de);};}
   card.addEventListener("click",e=>{const b=e.target.closest(".say");if(b)speak(b.dataset.say,b);const g=e.target.closest(".bug");if(g)openFb("bug",g.dataset.card);});
 
-  function pick(){const list=bonus?DECKS.all:DECKS[deck];let c;do{c=rnd(list)}while(list.length>1&&cur&&c.id===cur.id);return c;}
+  let retry=[];
+  function pick(){const list=bonus?DECKS.all:DECKS[deck];retry.forEach(r=>r.due--);
+    const ri=retry.findIndex(r=>r.due<=0&&(!cur||r.id!==cur.id)&&list.some(x=>x.id===r.id));
+    if(ri>=0){const id=retry[ri].id;retry.splice(ri,1);return list.find(x=>x.id===id);}
+    retry=retry.filter(r=>r.due>-30);let c;do{c=rnd(list)}while(list.length>1&&cur&&c.id===cur.id);return c;}
   const doneCount=()=>CAMP.filter(k=>done[k]).length;
   function renderScore(){
     $("#score").textContent=T("score",{a:score.ok,b:score.no});
@@ -1271,10 +1291,12 @@ Kontext, die aktuelle Lernkarte: ${c.jp}${c.kana?" ("+c.kana+")":""}, Romaji: ${
       }
       if(N(cur)&&!cur.calc) html+=`<div class="calc">${esc(N(cur))}</div>`;
       html+=exHtml(cur);
+      if(!ok){retry.push({id:cur.id,due:3});html+=`<div class="st-inline">${EN()?"This card comes back in 3 questions.":"Diese Karte kommt in 3 Fragen wieder."}</div>`;}
+      const sm=$("#stMsg").textContent.trim();if(sm)html+=`<div class="st-inline">${esc(sm)}</div>`;
       html+=bugHtml(cur);
       fb.innerHTML=html;
       if(sr)sr.hidden=true; const rh=$("#rhint"); if(rh) rh.hidden=false;
-      const nx=$("#next");nx.hidden=false;nx.focus();nx.onclick=showQuiz;
+      const nx=$("#next");nx.hidden=false;nx.focus({preventScroll:true});nx.onclick=showQuiz;
       $("#askSlot").innerHTML=askHtml();wireAsk(cur);
     });
     card.classList.add("pop");setTimeout(()=>card.classList.remove("pop"),150);
@@ -1349,6 +1371,7 @@ Kontext, die aktuelle Lernkarte: ${c.jp}${c.kana?" ("+c.kana+")":""}, Romaji: ${
     cur=null; mode==="quiz"?showQuiz():showCard();
   }
   document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
+    if(t.dataset.deck!==deck&&score.streak>0&&!confirm(EN()?`Your streak of ${score.streak} will be lost. Switch topic anyway?`:`Deine Serie von ${score.streak} geht verloren. Trotzdem das Thema wechseln?`))return;
     if(t.dataset.deck!==deck||finale){deck=t.dataset.deck;finale=false;if(bonus){bonus=false;}score.streak=0;pendingReset=false;resetCP();renderLife();setMsg(T("newTopic",{t:NAMES[deck]}));renderScore();}
     save();render();
   });
@@ -1366,7 +1389,7 @@ Kontext, die aktuelle Lernkarte: ${c.jp}${c.kana?" ("+c.kana+")":""}, Romaji: ${
     const h=$("#hanko");h.dataset.tip=T("hankoTip");h.setAttribute("aria-label",EN()?"練習, renshuu, practice":"練習, renshuu, Übung");
     $("#themeBtn").setAttribute("aria-label",T("themeL"));$("#themeBtn").dataset.tip=T("themeL");if(window.__paintTheme)window.__paintTheme();
     $("#week").setAttribute("aria-label",T("weekL"));
-    const lb=$("#langBtn");lb.textContent=EN()?"DE":"EN";lb.dataset.tip=T("langTip");lb.setAttribute("aria-label",T("langTip"));
+    const lb=$("#langBtn");lb.innerHTML=EN()?'<span class="off">DE</span> <b>EN</b>':'<b>DE</b> <span class="off">EN</span>';lb.dataset.tip=T("langTip");lb.setAttribute("aria-label",T("langTip"));
   }
   $("#langBtn").onclick=()=>{LANG=EN()?"de":"en";try{localStorage.setItem("nihongodojo-lang",LANG);}catch(e){}applyLang();setMsg(T("msgStart"));renderScore();renderDays();renderLife();renderHs();render();};
   // ---- Start-Pop-up: Schrift + Thema wählen (einmal pro Besuch, wie im Wien / NÖ Dojo) ----
@@ -1380,16 +1403,21 @@ Kontext, die aktuelle Lernkarte: ${c.jp}${c.kana?" ("+c.kana+")":""}, Romaji: ${
   const paintPLang=()=>document.querySelectorAll("[data-plang]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.plang===LANG)));
   document.querySelector(".pick-lang").onclick=ev=>{const b=ev.target.closest("[data-plang]");if(!b||b.dataset.plang===LANG)return;$("#langBtn").click();setTimeout(paintPLang,0);};
   paintPLang();
-  function openStart(){paintPLang();pScript=script;pDeck=DECKS[deck]?deck:"num";paintPick();$("#pickDlg").hidden=false;$("#pickGo").focus();}
+  function openStart(){paintPLang();pScript=fresh?"both":script;pDeck=DECKS[deck]?deck:"num";paintPick();$("#pickDlg").hidden=false;$("#pickGo").focus();}
   function renderNow(){$("#nowChip").innerHTML=$(".jp-flag").outerHTML+`<span>${esc(SCRIPT_L()[script])}</span><span class="ch">${esc(T("change"))}</span>`;}
   document.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{pScript=b.dataset.pick;paintPick();});
   $("#pickTopics").onclick=e=>{const t=e.target.closest("[data-pdeck]");if(!t)return;pDeck=t.dataset.pdeck;paintPick();};
   $("#pickGo").onclick=()=>{try{sessionStorage.setItem("nihongodojo-start","1");}catch(e){}
     $("#pickDlg").hidden=true;const sb=document.querySelector(`.mode[data-script="${pScript}"]`);if(sb)sb.click();const t=document.querySelector(`.tab[data-deck="${pDeck}"]`);if(t&&pDeck!==deck)t.click();save();renderNow();window.scrollTo(0,0);};
+  function closeStart(){try{sessionStorage.setItem("nihongodojo-start","1");}catch(e){}$("#pickDlg").hidden=true;}
+  $("#pickX").onclick=closeStart;
+  $("#pickDlg").addEventListener("click",e=>{if(e.target.id==="pickDlg")closeStart();});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#pickDlg").hidden)closeStart();});
   // ---- Intro-Video: nur beim allerersten Aufruf, vor dem Start-Pop-up; DE/EN umschaltbar ----
   function introThen(cb){
     let seen=true;try{seen=!!localStorage.getItem("nihongodojo-intro");}catch(e){}
     if(seen){cb();return;}
+    try{if(matchMedia("(prefers-reduced-motion: reduce)").matches){localStorage.setItem("nihongodojo-intro","1");cb();return;}}catch(e){}
     const SRC={de:"https://ijustwondersometimes.github.io/dojo/intro-nihongo-de.mp4",en:"https://ijustwondersometimes.github.io/dojo/intro-nihongo.mp4"};
     const btn="padding:8px 14px;border-radius:999px;border:1px solid #fff8;color:#fff;font:600 15px system-ui,sans-serif;cursor:pointer";
     const o=document.createElement("div");
@@ -1406,7 +1434,8 @@ Kontext, die aktuelle Lernkarte: ${c.jp}${c.kana?" ("+c.kana+")":""}, Romaji: ${
       o.querySelectorAll("[data-il]").forEach(b=>{const on=b.dataset.il===l;b.setAttribute("aria-pressed",String(on));b.style.background=on?"#c8102e":"#0008";});
       v.src=SRC[l];const p=v.play();if(p&&p.catch)p.catch(()=>{});clearTimeout(timer);timer=setTimeout(end,30000);};
     o.querySelectorAll("[data-il]").forEach(b=>b.onclick=()=>{if((b.dataset.il==="en")!==EN())$("#langBtn").click();show();});
-    v.onended=end;v.onerror=()=>end(false);sk.onclick=end;
+    v.onended=end;v.onerror=()=>end(false);sk.onclick=end;v.onclick=end;
+    document.addEventListener("keydown",e=>{if(e.key==="Escape")end();});
     show();sk.focus();
   }
   // ---- Was ist neu? (Changelog) ----
