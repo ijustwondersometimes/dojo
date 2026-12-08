@@ -16,7 +16,7 @@ body.show-rules .rules-txt{display:block}
   .toprow .topic-pick>span{display:none}
   #stMsg{display:none}
   .rules-txt{font-size:14px;color:var(--muted);line-height:1.45;padding:0 4px}
-  .rules-btn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:18px;flex:none;margin-left:auto}
+  .rules-btn{display:inline-flex;align-items:center;justify-content:center;width:44px;align-self:center;height:44px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:18px;flex:none}
   .rules-btn[aria-expanded="true"]{color:var(--ink);border-color:var(--ink)}
 }
 
@@ -461,7 +461,7 @@ section.notes{display:flex;flex-direction:column;gap:12px}
 
 
   <div class="hero"><h2 class="hero-t" id="heroT">Red wia a Weana!</h2><p class="hero-s" id="heroS">Rede wie ein Wiener</p></div>
-  <div class="toprow"><button class="now-chip" id="nowChip" type="button"></button><label class="topic-pick" id="topicPick"><span data-i18n="sTopic">Thema</span><select id="topicSel" aria-label="Thema"></select></label></div>
+  <div class="toprow"><button class="now-chip" id="nowChip" type="button"></button><label class="topic-pick" id="topicPick"><span data-i18n="sTopic">Thema</span><select id="topicSel" aria-label="Thema"></select></label><button type="button" class="rules-btn" id="rulesBtn" aria-expanded="false" aria-controls="rulesTxt" aria-label="Regeln anzeigen">ⓘ</button></div>
   <div class="dia-box" hidden>
   <span class="dia-q" data-i18n="diaQ">Welchen Dialekt willst du lernen?</span>
   <div class="dia-switch" role="group" aria-label="Dialekt">
@@ -490,7 +490,6 @@ section.notes{display:flex;flex-direction:column;gap:12px}
   </div>
 
   <div class="qbar">
-    <button type="button" class="rules-btn" id="rulesBtn" aria-expanded="false" aria-controls="rulesTxt" aria-label="Regeln anzeigen" style="order:9">ⓘ</button>
     <div class="seg" role="group" aria-label="Lernmodus">
       <button class="mode" id="m-quiz" data-i18n="quiz" data-i18n-tip="tipQuiz" data-tip="Vier Antworten zur Auswahl, eine davon ist richtig." data-mode="quiz" aria-pressed="true">🎯 Quiz</button>
       <button class="mode" id="m-card" data-i18n="card" data-i18n-tip="tipCard" data-tip="Karte umdrehen und selbst einschätzen, ob du es gewusst hast." data-mode="card" aria-pressed="false">🃏 Karteikarten</button>
