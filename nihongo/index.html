@@ -465,6 +465,13 @@ body.focus #streak>.card{min-height:0;height:auto;justify-content:flex-start}
 body.focus #streak.lost{animation:none}
 body.focus #streak.lost #card .choices{animation:shake .35s ease}
 body.focus .card.pop{transform:none}
+/* Fokus-Knopf in der Statusleiste */
+.focus-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:34px;padding:0 10px;border-radius:18px;border:1px solid var(--line);background:transparent;color:var(--ai);font:inherit;font-size:13px;font-weight:700;flex:none;margin-left:auto;cursor:pointer;white-space:nowrap}
+.focus-btn+.rules-btn{margin-left:6px}
+body.focus .focus-btn{display:none}
+#stSerie .lab{white-space:nowrap}
+body:not(.focus) #card{cursor:pointer}
+body:not(.focus) #card .choice,body:not(.focus) #card button{cursor:pointer}
 /* Japanischer Satz: kleiner, Satzteile bleiben zusammen */
 .sign:has(.big.jp-satz){padding-inline:16px}
 .sign .big.jp-satz{font-size:34px;line-height:1.35;word-break:normal;overflow-wrap:normal;text-wrap:balance}
@@ -1828,17 +1835,38 @@ Kontext, die aktuelle Lernkarte: ${c.jp}${c.kana?" ("+c.kana+")":""}, Romaji: ${
 (()=>{const s=document.getElementById('stSerieN');if(!s)return;let v=s.textContent;new MutationObserver(()=>{if(s.textContent!==v&&+s.textContent>+v){s.classList.remove('b-pop');void s.offsetWidth;s.classList.add('b-pop')}v=s.textContent}).observe(s,{childList:true,characterData:true,subtree:true})})();
 </script>
 <script id="fokus-js">
-(()=>{const b=document.body,pl=document.getElementById('streak');if(!pl)return;
+/* Fokus-Modus (Quiz-Vollbild): öffnen per Fokus-Knopf, Tippen auf die Fragekarte, Weiter/Antwort;
+   schließen NUR per X, Escape oder Wischen nach unten – Tippen außerhalb schließt nicht. */
+(()=>{const b=document.body,pl=document.getElementById('streak'),card=document.getElementById('card');if(!pl)return;
+const de=()=>document.documentElement.lang!=='en';
 const x=document.createElement('button');x.type='button';x.className='focus-x';x.setAttribute('aria-label','Zurück / Back');x.textContent='×';
 const t=document.createElement('div');t.className='focus-t';t.textContent='Nihongo Dojo';b.append(t,x);
-const on=()=>{if(!b.classList.contains('focus')){b.classList.add('focus');pl.scrollTop=0}};
-const off=()=>{b.classList.remove('focus');pl.scrollIntoView({block:'start'})};
+const isOn=()=>b.classList.contains('focus');
+const on=()=>{if(!isOn()){b.classList.add('focus');pl.scrollTop=0;paint();}};
+const off=()=>{if(!isOn())return;b.classList.remove('focus');paint();pl.scrollIntoView({block:'start'});};
+// 1) Fokus-Knopf in der Statusleiste, neben Info und Flagge
+const fb=document.createElement('button');fb.type='button';fb.id='focusBtn';fb.className='focus-btn';
+const paint=()=>{fb.textContent=de()?'⛶ Fokus':'⛶ Focus';fb.setAttribute('aria-label',de()?'Fokus-Modus öffnen':'Open focus mode');};
+const rb=document.getElementById('rulesBtn');if(rb)rb.before(fb);else pl.querySelector('.side')?.append(fb);
+paint();new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+fb.addEventListener('click',e=>{e.stopPropagation();on();});
 x.addEventListener('click',off);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&b.classList.contains('focus')&&!document.querySelector('.pick-bg:not([hidden])'))off()});
-pl.addEventListener('click',on,true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&isOn()&&!document.querySelector('.pick-bg:not([hidden])')&&!document.querySelector('.gate-bg:not([hidden])'))off()});
+// 2) Tippen auf die Fragekarte (inkl. Antworten) öffnet Fokus
+if(card)card.addEventListener('click',()=>{if(!isOn())setTimeout(on,0)},true);
+// 4) Weiter / Nochmal / Gewusst setzt Fokus wieder aktiv (auch wenn der Knopf außerhalb von #card liegt)
+document.addEventListener('click',e=>{if(e.target.closest('#next,#again,.re-next,#flip'))setTimeout(on,0)},true);
+// Start, Themenwahl, Modus
 const g=document.getElementById('pickGo');if(g)g.addEventListener('click',()=>setTimeout(on,0));
 const ts=document.getElementById('topicSel');if(ts)ts.addEventListener('change',()=>setTimeout(on,0));
 document.querySelectorAll('#m-quiz,#m-card').forEach(m=>m.addEventListener('click',()=>setTimeout(on,0)));
+// 3) Wischen nach unten schließt: in der Kopfleiste oder wenn der Inhalt ganz oben ist
+let sy=null,sx=0;const head=()=>parseFloat(getComputedStyle(pl).top)||64;
+const start=e=>{if(!isOn()||e.touches.length!==1){sy=null;return}const tt=e.touches[0];
+  if(tt.clientY<=head()||pl.scrollTop<=0){sy=tt.clientY;sx=tt.clientX}else sy=null;};
+const end=e=>{if(sy===null)return;const tt=e.changedTouches[0],dy=tt.clientY-sy,dx=Math.abs(tt.clientX-sx);sy=null;
+  if(dy>90&&dx<60&&!document.querySelector('.gate-bg:not([hidden]),.pick-bg:not([hidden])'))off();};
+document.addEventListener('touchstart',start,{passive:true});document.addEventListener('touchend',end,{passive:true});
 })();
 </script>
 <script id="r4-var-js">
