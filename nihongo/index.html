@@ -449,6 +449,28 @@ body.v3.focus #card:has(.choice.wrong) .feedback::before{content:"";display:bloc
 body.v3.focus #card:has(.choice.wrong)~* .actions, body.v3.focus .actions{background:var(--surface);border-top:0}
 @keyframes r4sheet{from{transform:translateY(100%)}}
 </style>
+<style id="quiz-fix">
+/* Quiz-Vollbild: deckender Hintergrund, eigene Kopfleiste, Platz unten */
+body.focus::before{content:"";position:fixed;inset:0;z-index:54;background:var(--paper)}
+body.focus::after{content:"";position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 64px);z-index:56;background:var(--paper);border-bottom:1px solid var(--line)}
+body.focus .focus-t,body.focus .focus-x{z-index:57}
+body.focus .focus-t{top:calc(env(safe-area-inset-top,0px) + 32px);transform:translateY(-50%);line-height:1.2}
+body.focus .focus-x{top:calc(env(safe-area-inset-top,0px) + 10px)}
+body.focus #streak{top:calc(env(safe-area-inset-top,0px) + 64px);padding-top:12px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 140px);scroll-padding-bottom:calc(env(safe-area-inset-bottom,0px) + 140px)}
+body.focus.show-rules #rulesTxt{top:calc(env(safe-area-inset-top,0px) + 74px)}
+/* Karte nicht auf Fensterhöhe stauchen: Inhalt wächst nach unten und ist scrollbar */
+body.focus #streak{display:block}
+body.focus #streak>.card{min-height:0;height:auto;justify-content:flex-start}
+/* Wackeln/Pop nicht auf dem Vollbild-Fenster selbst, sonst blitzt die Seite dahinter durch */
+body.focus #streak.lost{animation:none}
+body.focus #streak.lost #card .choices{animation:shake .35s ease}
+body.focus .card.pop{transform:none}
+/* Japanischer Satz: kleiner, Satzteile bleiben zusammen */
+.sign:has(.big.jp-satz){padding-inline:16px}
+.sign .big.jp-satz{font-size:34px;line-height:1.35;word-break:normal;overflow-wrap:normal;text-wrap:balance}
+.big.jp-satz .seg{white-space:nowrap}
+#card:has(.choice:disabled) .sign .big.jp-satz{font-size:28px;line-height:1.3}
+</style>
 </head>
 <body class="v2">
 <div class="pick-bg" id="pickDlg" hidden role="dialog" aria-modal="true" aria-labelledby="pickT">
@@ -1285,6 +1307,21 @@ body.v3.focus #card:has(.choice.wrong)~* .actions, body.v3.focus .actions{backgr
   const rnd=a=>a[Math.floor(Math.random()*a.length)];
   const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  // Japanischer Satz: Satzteile als nowrap-Spans, damit z. B. „！“ nie allein umbricht
+  const isSatz=t=>/[、。！？!?\s]/.test(t)||[...String(t)].length>6;
+  const segJa=t=>{t=String(t);let parts;
+    try{parts=[...new Intl.Segmenter("ja",{granularity:"word"}).segment(t)].map(x=>x.segment);}
+    catch(e){parts=t.match(/[^、。！？!?]+[、。！？!?]*/g)||[t];}
+    const KEEP=["ございます","ございました","ありがとう","いただきます","ごちそうさま","ごめんなさい","おやすみなさい","さようなら","すみません","こんにちは","こんばんは","ください","ましょう","ました","ません","でした","です","ます"];
+    {const j=parts.join(""),cut=new Set([0,j.length]);let q=0;for(const x of parts){q+=x.length;cut.add(q);}
+      for(const w of KEEP){let k=j.indexOf(w);while(k>=0){for(let x=k+1;x<k+w.length;x++)cut.delete(x);cut.add(k);cut.add(k+w.length);k=j.indexOf(w,k+w.length);}}
+      const c=[...cut].sort((m,n)=>m-n);parts=c.slice(1).map((e,i)=>j.slice(c[i],e)).filter(Boolean);}
+    const P=/^[、。！？!?…」』）)\s〜・]+$/,PE=/[、。！？!?…」』）)\s]$/,H=/^[ぁ-ゖー]+$/,HE=/[ぁ-ゖー]$/;
+    const out=[];for(const p of parts){const prev=out[out.length-1];
+      const glue=prev!==undefined&&(P.test(p)||(!PE.test(prev)&&[...prev+p].length<=7&&(/^(?:ます|ません|ました|ましょう|です|でした)$/.test(p)||[...prev].length<=1||(H.test(p)&&!(HE.test(prev)&&p.length>=3&&[...prev].length>=3)))));
+      if(glue)out[out.length-1]+=p;else out.push(p);}
+    return out.map(p=>`<span class="seg">${esc(p)}</span>`).join("<wbr>");};
+  const bigJa=(t,jp)=>jp&&isSatz(t)?segJa(t):esc(t);
 
   // ---- Cloudflare: eigene API (D1) wie im Wien / NÖ Dojo, Feld dojo = "nihongo" ----
   const DOJO="nihongo";
@@ -1554,7 +1591,7 @@ Kontext, die aktuelle Lernkarte: ${c.jp}${c.kana?" ("+c.kana+")":""}, Romaji: ${
     card.dataset.front=front;
     const isK=cur.deck==="kana"||cur.deck==="daku"||cur.deck==="kata";
     card.innerHTML=`<div class="sign"><div class="slab">${bonusTag()}${front==="jp"?T("signJa"):isK?T("signLaut"):T("signDe")}</div><div class="to">${isK?(front==="jp"?T("qRead"):T("qKana")):front==="jp"?T("qMean"):T("qJp")}</div>
-      <div class="big ${front==="de"&&cur.deck==="num"?"num":""} ${front==="jp"&&script==="ro"&&!isK?"ro":""}">${esc(front==="jp"?(isK?cur.jp:jpText(cur)):M(cur))}</div>
+      <div class="big ${front==="de"&&cur.deck==="num"?"num":""} ${front==="jp"&&script==="ro"&&!isK?"ro":""} ${front==="jp"&&script!=="ro"&&!isK&&isSatz(jpText(cur))?"jp-satz":""}">${front==="jp"?(isK?esc(cur.jp):bigJa(jpText(cur),script!=="ro")):esc(M(cur))}</div>
       ${front==="jp"&&script==="both"&&!isK?`<div class="romaji">${esc(cur.romaji)}</div>`:""}
       ${front==="jp"&&cur.kanji&&script!=="ro"?`<div class="sub">${esc(cur.kanji)}</div>`:""}</div>
       ${front==="jp"?sayHtml(cur):""}
@@ -1577,7 +1614,7 @@ Kontext, die aktuelle Lernkarte: ${c.jp}${c.kana?" ("+c.kana+")":""}, Romaji: ${
     const showHint=dir==="jp2de"&&script==="jp"&&!isK;
     const choiceHtml=o=>dir==="jp2de"?esc(M(o)):(isK?`<span class="kc">${esc(o.jp)}</span>`:script==="ro"?esc(o.romaji):script==="both"?`${esc(o.jp)}<span class="cr">${esc(o.romaji)}</span>`:esc(o.jp));
     card.innerHTML=`<div class="sign"><div class="slab">${bonusTag()}${dir==="jp2de"?T("signJa"):isK?T("signLaut"):T("signDe")}</div><div class="to">${isK?(dir==="jp2de"?T("qRead"):T("qKana")):dir==="jp2de"?T("qMean"):T("qPick")}</div>
-      <div class="big ${dir==="de2jp"&&cur.deck==="num"?"num":""} ${dir==="jp2de"&&script==="ro"&&!isK?"ro":""}">${esc(promptTxt)}</div>
+      <div class="big ${dir==="de2jp"&&cur.deck==="num"?"num":""} ${dir==="jp2de"&&script==="ro"&&!isK?"ro":""} ${dir==="jp2de"&&script!=="ro"&&!isK&&isSatz(promptTxt)?"jp-satz":""}">${dir==="jp2de"&&!isK?bigJa(promptTxt,script!=="ro"):esc(promptTxt)}</div>
       ${dir==="jp2de"&&script==="both"&&!isK?`<div class="romaji">${esc(cur.romaji)}</div>`:""}
       ${showHint?`<div class="romaji" id="rhint" hidden>${esc(cur.romaji)}</div>`:""}</div>
       ${dir==="jp2de"?sayHtml(cur):""}
