@@ -308,6 +308,20 @@ h1 small{display:none}
   .card .actions{position:sticky;bottom:0;z-index:5;width:100%;padding:14px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,transparent,var(--surface) 40%)}
   #next{flex:1;min-height:52px;font-size:17px}
 }
+/* Abschluss-Fenster bei bestandenem Thema (12/2026) */
+.re-bg{position:fixed;inset:0;z-index:70;background:color-mix(in srgb,#000 60%,transparent);display:grid;place-items:center;padding:20px;overflow:hidden}
+.re-box{position:relative;background:var(--surface,var(--paper));color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:26px 22px 22px;width:100%;max-width:400px;text-align:center;animation:rePop .45s cubic-bezier(.2,1.4,.4,1)}
+.re-emo{font-size:56px;line-height:1}
+.re-box h2{margin:8px 0 4px;font-size:28px}
+.re-sub{color:var(--muted);margin:0 0 18px}
+.re-btns{display:flex;gap:10px}
+.re-btns button{flex:1;min-height:50px;border-radius:12px;font:inherit;font-weight:700;font-size:15px;cursor:pointer;white-space:nowrap;padding:0 10px}
+.re-again{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.re-next{background:var(--shu);border:1px solid var(--shu);color:#fff}
+.re-c{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;animation:reFall linear forwards;pointer-events:none}
+@keyframes rePop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+@keyframes reFall{to{transform:translateY(110vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){.re-box{animation:none}.re-c{display:none}}
 </style>
 <style id="runde2">
 header h1{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",Georgia,serif;font-weight:700;letter-spacing:.01em}
@@ -1360,7 +1374,7 @@ body.v3.focus #card:has(.choice.wrong)~* .actions, body.v3.focus .actions{backgr
     $("#hsSend").textContent=T("hsBtn",{n:best});
   }
   function renderTabs(){
-    document.querySelectorAll(".tab").forEach(t=>{t.setAttribute("aria-pressed",t.dataset.deck===deck);t.textContent=NAMES[t.dataset.deck]+(done[t.dataset.deck]?" ✓":"");});
+    document.querySelectorAll(".tab").forEach(t=>{t.setAttribute("aria-pressed",t.dataset.deck===deck);t.textContent=NAMES[t.dataset.deck]+(done[t.dataset.deck]?" 🏅":"");});
   }
   const MILES={5:()=>T("m5"),10:()=>T("m10"),15:()=>T("m15"),20:()=>T("m20")};
   function setMsg(t,cls){const m=$("#stMsg");m.textContent=t;m.className="st-msg "+(cls||"");}
@@ -1372,6 +1386,26 @@ body.v3.focus #card:has(.choice.wrong)~* .actions, body.v3.focus .actions{backgr
     el.textContent=life?T("lifeOn",{n:checkpoint}):(checkpoint?T("lifeUsed"):"");
     el.className="st-life"+(life?" on":"");
   }
+  Object.assign(UI,{reT:["Sugoi! Thema bestanden!","Sugoi! Topic passed!"],reTall:["Alle Themen geschafft!","All topics done!"],reT20:["20 in Folge!","20 in a row!"],
+    reSub:["{t}: 20 richtig in Folge plus Bonusfrage.","{t}: 20 right in a row plus the bonus question."],reSub20:["Alles gemischt, ohne Fehler.","All mixed, without a mistake."],
+    reStay:["🔁 Bleiben","🔁 Stay"],reNext:["Weiter: {t} ›","Next: {t} ›"],reGo:["Weiter ›","Continue ›"]});
+  function roundEnd(from,next,kind){
+    const old=document.getElementById("roundEnd");if(old)old.remove();
+    const o=document.createElement("div");o.className="re-bg";o.id="roundEnd";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");
+    const h=kind==="all20"?T("reT20"):(!next?T("reTall"):T("reT")),sub=kind==="all20"?T("reSub20"):T("reSub",{t:NAMES[from]||""});
+    const two=kind==="pass"&&next;
+    o.innerHTML=`<div class="re-box"><div class="re-emo">${kind==="all20"?"🔥":"🏆"}</div><h2>${esc(h)}</h2><p class="re-sub">${esc(sub)}</p>
+      <div class="re-btns">${two?`<button type="button" class="re-again">${esc(T("reStay"))}</button>`:""}<button type="button" class="re-next">${esc(two?T("reNext",{t:NAMES[next]}):T("reGo"))}</button></div></div>`;
+    document.body.appendChild(o);
+    if(!matchMedia("(prefers-reduced-motion:reduce)").matches){const cols=["#ffc861","#f0563f","#7ee0a8","#6fd6e6","#d63d72","#ffffff"];
+      for(let j=0;j<80;j++){const c=document.createElement("i");c.className="re-c";c.style.left=Math.random()*100+"%";c.style.background=cols[j%cols.length];
+        c.style.animationDuration=(1.8+Math.random()*1.6)+"s";c.style.animationDelay=(Math.random()*.6)+"s";o.appendChild(c);}}
+    const close=()=>o.remove();
+    const st=o.querySelector(".re-again");if(st)st.onclick=()=>{close();const t=document.querySelector(`.tab[data-deck="${from}"]`);if(t)t.click();};
+    o.querySelector(".re-next").onclick=close;
+    o.addEventListener("keydown",e=>{if(e.key==="Escape")close();});
+    o.querySelector(".re-next").focus();
+  }
   function hit(){
     stat(true);
     const d=dayRec();
@@ -1382,7 +1416,7 @@ body.v3.focus #card:has(.choice.wrong)~* .actions, body.v3.focus .actions{backgr
       const next=CAMP.find(k=>!done[k]);
       if(!next){finale=true;setMsg(T("bonusAll"),"good");}
       else{deck=next;setMsg(T("bonusOk",{a:NAMES[from],b:NAMES[next]}),"good");}
-      flash("win");renderTabs();save();renderScore();renderDays();renderLife();return;
+      flash("win");renderTabs();save();renderScore();renderDays();renderLife();setTimeout(()=>roundEnd(from,next,"pass"),900);return;
     }
     if(pendingReset){score.streak=0;pendingReset=false;resetCP();}
     score.ok++;score.streak++;d.ok++;
@@ -1390,7 +1424,7 @@ body.v3.focus #card:has(.choice.wrong)~* .actions, body.v3.focus .actions{backgr
     if(score.streak>d.best)d.best=score.streak;
     if(score.streak>ST.best)ST.best=score.streak;
     if(score.streak===20){
-      if(deck==="all"){goals++;pendingReset=true;setMsg(MILES[20](),"good");}
+      if(deck==="all"){goals++;pendingReset=true;setMsg(MILES[20](),"good");setTimeout(()=>roundEnd("all",null,"all20"),900);}
       else{bonus=true;setMsg(T("bonus20"),"good");}
       flash("win");
     }
@@ -1723,7 +1757,7 @@ Kontext, die aktuelle Lernkarte: ${c.jp}${c.kana?" ("+c.kana+")":""}, Romaji: ${
     show();sk.focus();
   }
   // ---- Was ist neu? (Changelog) ----
-  const NEWS=[{"d": "2026-12-12", "i": [["🎨 <b>Neuer Look „Tokio-Nacht“</b> und Lernen im eigenen Fenster.", "🎨 <b>New “Tokyo Night” look</b> and learning in its own window."]]}, {"d": "2026-12-11", "i": [["Neues Thema <b>ア Katakana</b>.", "New topic <b>ア Katakana</b>."], ["<b>Thema immer ganz lesbar</b>.", "<b>Topic name always fully readable</b>."], ["<b>Ruhiger Start</b>: im Start-Fenster scrollt nur noch das Fenster.", "<b>Calmer start</b>: in the start window only the window scrolls."]]}, {"d": "2026-12-10", "i": [["Neues Thema <b>が Hiragana 2</b>: die 25 Zeichen mit ゛ und ゜ (が, ざ, ぱ …), mit Merkhilfen.", "New topic <b>が Hiragana 2</b>: the 25 characters with ゛ and ゜ (が, ざ, ぱ …), with memory tips."], ["<b>Neuer Look</b>: Titel in japanischer Schrift mit 練習-Stempel, der Schrift-Knopf zeigt jetzt „Kana + Romaji“.", "<b>New look</b>: title in Japanese type with a 練習 stamp, the script button now says “Kana + Romaji”."]]}, {"d": "2026-12-09", "i": [["Neues Thema <b>あ Hiragana</b>: die 46 Grundzeichen lesen lernen, mit Tipps zu kniffligen Zeichen. Der neue Start für Anfänger.", "New topic <b>あ Hiragana</b>: learn to read the 46 basic characters, with tips on tricky ones. The new start for beginners."], ["<b>Alles auf einen Blick</b>: Frage und alle Antworten ohne Scrollen, dazu Sticker wie „すごい!“ mit Konfetti.", "<b>Everything at a glance</b>: question and all answers without scrolling, plus stickers like “すごい!” with confetti."], ["<b>Schnellerer Start</b>: drei Themen zum Loslegen, „Aus deinem Ordner“ heißt jetzt <b>Lieblingssätze</b>.", "<b>Quicker start</b>: three topics to begin with, plus the old folder topic is now <b>Favourite phrases</b>."]]}, {"d": "2026-12-08", "i": [["<b>✓ und ✗ bei den Antworten</b>: du siehst sofort, was richtig war.", "<b>✓ and ✗ on answers</b>: you see right away what was correct."], ["<b>Falsche Karten kommen wieder</b>: was du nicht gewusst hast, fragt das Dojo später nochmal.", "<b>Missed cards come back</b>: whatever you didn't know, the Dojo asks again later."], ["<b>Weiter-Knopf unten</b> am Daumen, und beim Themenwechsel fragt das Dojo kurz nach.", "<b>Next button at the bottom</b> by your thumb, and the Dojo checks before switching topics."]]}, {"d": "2026-12-07", "i": [["Neues Thema <b>🗣️ Floskeln &amp; Smalltalk</b>: 24 Sätze fürs Gespräch – vorstellen, Herkunft, Beruf, Wetter, danke und sorry, jeweils mit Kana, Romaji und Tipp.", "New topic <b>🗣️ Phrases &amp; small talk</b>: 24 conversation phrases – introductions, where you're from, work, weather, thanks and sorry, each with kana, romaji and a tip."]]}, {"d": "2026-11-26", "i": [["<b>Intro-Video</b>: beim ersten Besuch zeigt ein kurzer Clip, was das Dojo kann (ohne Ton, überspringbar, auf Deutsch oder Englisch).", "<b>Intro video</b>: on your first visit a short clip shows what the Dojo can do (no sound, skippable, in German or English)."]]}, {"d": "2026-11-16", "i": [["<b>Beispielsätze</b>: jedes Wort jetzt auch im ganzen Satz, mit Romaji, Übersetzung und zum Anhören.", "<b>Example sentences</b>: every word now also in a full sentence, with romaji, translation and audio."], ["Neues Thema <b>💬 Ganze Sätze</b>: ganze Alltagssätze statt einzelner Wörter.", "New topic <b>💬 Whole sentences</b>: full everyday sentences instead of single words."], ["<b>Dunkelmodus</b> ist jetzt Standard. Hell geht weiter über den ☀️-Knopf.", "<b>Dark mode</b> is now the default. Light mode is still one tap on ☀️."]]}, {"d": "2026-11-11", "i": [["<b>Aufgeräumt</b>: Themen am Handy als ein Knopf, Songs als eigene Gruppe, Schrift nur noch oben wählen.", "<b>Tidier</b>: one topic button on mobile, songs grouped, script chosen at the top."], ["<b>Neues Design</b> wie im Wien / NÖ Dojo: Seitenleiste mit Fortschritt, Frage als Schild, Antworten A–D.", "<b>New design</b> like the Vienna Dojo: progress sidebar, question sign, answers A–D."], ["<b>Start-Pop-up</b>: Schrift (日本語, Beides, Romaji) und Thema gleich zu Beginn wählen.", "<b>Start pop-up</b>: choose script (日本語, both, romaji) and topic right away."]]}, {"d": "2026-11-10", "i": [["<b>🏆 Bestenliste</b>: deine längste Serie eintragen, ohne Anmeldung.", "<b>🏆 Leaderboard</b>: submit your longest streak, no account needed."], ["Bewerten, Karte melden und Mitbestimmen jetzt direkt im Dojo.", "Rate, report cards and vote right inside the Dojo."]]}];
+  const NEWS=[{"d": "2026-12-15", "i": [["<b>🏅 Thema bestanden</b>: Konfetti-Fenster nach der Bonusfrage, und bestandene Themen haben jetzt eine Medaille statt ✓.", "<b>🏅 Topic passed</b>: confetti window after the bonus question, and passed topics now get a medal instead of ✓."]]}, {"d": "2026-12-12", "i": [["🎨 <b>Neuer Look „Tokio-Nacht“</b> und Lernen im eigenen Fenster.", "🎨 <b>New “Tokyo Night” look</b> and learning in its own window."]]}, {"d": "2026-12-11", "i": [["Neues Thema <b>ア Katakana</b>.", "New topic <b>ア Katakana</b>."], ["<b>Thema immer ganz lesbar</b>.", "<b>Topic name always fully readable</b>."], ["<b>Ruhiger Start</b>: im Start-Fenster scrollt nur noch das Fenster.", "<b>Calmer start</b>: in the start window only the window scrolls."]]}, {"d": "2026-12-10", "i": [["Neues Thema <b>が Hiragana 2</b>: die 25 Zeichen mit ゛ und ゜ (が, ざ, ぱ …), mit Merkhilfen.", "New topic <b>が Hiragana 2</b>: the 25 characters with ゛ and ゜ (が, ざ, ぱ …), with memory tips."], ["<b>Neuer Look</b>: Titel in japanischer Schrift mit 練習-Stempel, der Schrift-Knopf zeigt jetzt „Kana + Romaji“.", "<b>New look</b>: title in Japanese type with a 練習 stamp, the script button now says “Kana + Romaji”."]]}, {"d": "2026-12-09", "i": [["Neues Thema <b>あ Hiragana</b>: die 46 Grundzeichen lesen lernen, mit Tipps zu kniffligen Zeichen. Der neue Start für Anfänger.", "New topic <b>あ Hiragana</b>: learn to read the 46 basic characters, with tips on tricky ones. The new start for beginners."], ["<b>Alles auf einen Blick</b>: Frage und alle Antworten ohne Scrollen, dazu Sticker wie „すごい!“ mit Konfetti.", "<b>Everything at a glance</b>: question and all answers without scrolling, plus stickers like “すごい!” with confetti."], ["<b>Schnellerer Start</b>: drei Themen zum Loslegen, „Aus deinem Ordner“ heißt jetzt <b>Lieblingssätze</b>.", "<b>Quicker start</b>: three topics to begin with, plus the old folder topic is now <b>Favourite phrases</b>."]]}, {"d": "2026-12-08", "i": [["<b>✓ und ✗ bei den Antworten</b>: du siehst sofort, was richtig war.", "<b>✓ and ✗ on answers</b>: you see right away what was correct."], ["<b>Falsche Karten kommen wieder</b>: was du nicht gewusst hast, fragt das Dojo später nochmal.", "<b>Missed cards come back</b>: whatever you didn't know, the Dojo asks again later."], ["<b>Weiter-Knopf unten</b> am Daumen, und beim Themenwechsel fragt das Dojo kurz nach.", "<b>Next button at the bottom</b> by your thumb, and the Dojo checks before switching topics."]]}, {"d": "2026-12-07", "i": [["Neues Thema <b>🗣️ Floskeln &amp; Smalltalk</b>: 24 Sätze fürs Gespräch – vorstellen, Herkunft, Beruf, Wetter, danke und sorry, jeweils mit Kana, Romaji und Tipp.", "New topic <b>🗣️ Phrases &amp; small talk</b>: 24 conversation phrases – introductions, where you're from, work, weather, thanks and sorry, each with kana, romaji and a tip."]]}, {"d": "2026-11-26", "i": [["<b>Intro-Video</b>: beim ersten Besuch zeigt ein kurzer Clip, was das Dojo kann (ohne Ton, überspringbar, auf Deutsch oder Englisch).", "<b>Intro video</b>: on your first visit a short clip shows what the Dojo can do (no sound, skippable, in German or English)."]]}, {"d": "2026-11-16", "i": [["<b>Beispielsätze</b>: jedes Wort jetzt auch im ganzen Satz, mit Romaji, Übersetzung und zum Anhören.", "<b>Example sentences</b>: every word now also in a full sentence, with romaji, translation and audio."], ["Neues Thema <b>💬 Ganze Sätze</b>: ganze Alltagssätze statt einzelner Wörter.", "New topic <b>💬 Whole sentences</b>: full everyday sentences instead of single words."], ["<b>Dunkelmodus</b> ist jetzt Standard. Hell geht weiter über den ☀️-Knopf.", "<b>Dark mode</b> is now the default. Light mode is still one tap on ☀️."]]}, {"d": "2026-11-11", "i": [["<b>Aufgeräumt</b>: Themen am Handy als ein Knopf, Songs als eigene Gruppe, Schrift nur noch oben wählen.", "<b>Tidier</b>: one topic button on mobile, songs grouped, script chosen at the top."], ["<b>Neues Design</b> wie im Wien / NÖ Dojo: Seitenleiste mit Fortschritt, Frage als Schild, Antworten A–D.", "<b>New design</b> like the Vienna Dojo: progress sidebar, question sign, answers A–D."], ["<b>Start-Pop-up</b>: Schrift (日本語, Beides, Romaji) und Thema gleich zu Beginn wählen.", "<b>Start pop-up</b>: choose script (日本語, both, romaji) and topic right away."]]}, {"d": "2026-11-10", "i": [["<b>🏆 Bestenliste</b>: deine längste Serie eintragen, ohne Anmeldung.", "<b>🏆 Leaderboard</b>: submit your longest streak, no account needed."], ["Bewerten, Karte melden und Mitbestimmen jetzt direkt im Dojo.", "Rate, report cards and vote right inside the Dojo."]]}];
   Object.assign(UI,{newsT:["🆕 Neu im Dojo","🆕 New in the Dojo"],newsP:["Seit deinem letzten Besuch ist dazugekommen:","New since your last visit:"],newsOk:["Super, weiter! 👍","Great, let's go! 👍"],newsH:["🆕 Was ist neu?","🆕 What's new?"],newsS:["Alle Neuerungen im Dojo, die neuesten zuerst","Every Dojo update, newest first"]});
   const fmtD=d=>d.split("-").reverse().join(".");
   const newsHtml=list=>list.map(n=>`<div class="news-day">${fmtD(n.d)}</div><ul class="news-list">${n.i.map(x=>`<li>${EN()?x[1]:x[0]}</li>`).join("")}</ul>`).join("");
