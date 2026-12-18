@@ -513,6 +513,38 @@ section.notes{display:flex;flex-direction:column;gap:12px}
 .gold-item .gx{font-size:13px;color:var(--muted);font-style:italic;margin-top:2px}
 .gold-item .dt{font-size:11px;color:#c9901a;font-weight:700}
 .gold-item.lock{opacity:.6;border-style:dashed;background:none}
+/* Runde 6: Wien/NÖ-Kennzeichnung, Lob, Stempel, Patzer, Statistik-Zeile, Abzeichen */
+.rg{position:absolute;top:8px;right:8px;font:700 10px/1 var(--f-body);letter-spacing:.08em;border-radius:999px;padding:4px 8px;z-index:2}
+.rg.wien{background:#e8546a;color:#18171a}
+.rg.noe{background:#5aa9e6;color:#0d1b26}
+.rg.both{border:1.5px solid var(--ink);color:var(--ink);padding:3px 7px}
+.lob{font-family:var(--f-word);font-size:26px;font-weight:800;line-height:1.15}
+.lob-h{font-size:13px;font-weight:500;color:var(--muted)}
+.fb-eq{font-size:14px;font-weight:500;color:var(--muted)}
+.stamp{position:absolute;left:18px;top:-16px;z-index:6;transform:rotate(-12deg);border:3px solid #e8546a;color:#e8546a;border-radius:8px;padding:3px 9px;font:800 17px/1.1 var(--f-word,Georgia),Georgia,serif;letter-spacing:.04em;background:var(--sign2,#18171a);pointer-events:none}
+@media (prefers-reduced-motion:no-preference){.stamp{animation:stampIn .4s cubic-bezier(.3,1.4,.5,1) both}}
+@keyframes stampIn{from{transform:scale(2.4) rotate(-30deg);opacity:0}60%{transform:scale(.92) rotate(-10deg);opacity:1}to{transform:rotate(-12deg)}}
+.patz{background:var(--surface);border:2px solid #e8546a;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.patz h2{margin:0;font-size:20px}
+.patz p{margin:0;color:var(--muted);font-size:14px}
+.patz-chips{display:flex;flex-wrap:wrap;gap:6px}
+.patz-chips span{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px}
+.patz-btns{display:flex;gap:8px;flex-wrap:wrap}
+.patz-btns .btn{min-height:44px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.stats>*{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center;font:inherit;color:var(--ink)}
+.stats b{display:block;font-family:var(--f-display);font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stats span{font-size:12px;color:var(--muted)}
+.stats button{cursor:pointer;border-color:#e0a82e}
+.stats button b{color:#c9901a}
+.badges{display:flex;gap:10px}
+.badge{flex:1;display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.badge i{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:800 18px var(--f-word);font-style:normal;background:var(--line);color:var(--muted);border:3px dashed var(--muted)}
+.badge.on i{background:#c98a4b;border:3px solid #f0c08a;color:#2a1600}
+.badge.on.b30 i{background:#d9d9e0;border-color:#fff;color:#22222a}
+.badge b{display:block;font-size:14px}
+.badge span{font-size:12px;color:var(--muted)}
+.toast{pointer-events:none;position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:90;background:#100f12;color:#fff;border:2px solid #ffd84d;border-radius:14px;padding:12px 16px;font-weight:700;max-width:calc(100% - 32px);text-align:center}
 </style>
 
 <div class="pick-bg" id="pickDlg" hidden role="dialog" aria-modal="true" aria-labelledby="pickT">
@@ -594,6 +626,7 @@ section.notes{display:flex;flex-direction:column;gap:12px}
     </aside>
     <div class="card" id="card" aria-live="polite"></div>
   </div>
+  <section class="patz" id="patzBox" hidden aria-live="polite"></section>
 
 
   <div class="sp-wrap">
@@ -602,10 +635,10 @@ section.notes{display:flex;flex-direction:column;gap:12px}
 
   <section class="days">
     <h2 data-i18n="days">Tageshighscore</h2>
-    <div class="tiles" id="today"></div>
+    <div class="stats" id="today"></div>
+    <div class="badges" id="badges"></div>
     <div class="week" id="week" aria-label="Richtige Antworten der letzten 7 Tage"></div>
     <p class="hint" id="bestday"></p>
-    <button class="gold-row" id="goldBtn" type="button"></button>
   </section>
 
   <details class="wissen" id="newsBox">
@@ -1061,9 +1094,9 @@ section.notes{display:flex;flex-direction:column;gap:12px}
   // Quiz: 20 Fragen pro Runde, Fehler setzen nichts zurück. Ergebnis = richtige von 20.
   const QN=20, PASS=15;
   let qRun=0, qOk=0, qBest=0, qDone=false, qTBest={};
-  let gold=[], goldDay="";
-  function load(){try{const s=JSON.parse(localStorage.getItem("weanerdojo")||"null");if(s){deck=DECKS[s.deck]?s.deck:deck;mode=s.mode||mode;dir=s.dir||dir;dia=s.dia||dia;best=s.best||0;goals=s.goals||0;done=s.done||{};hist=s.hist||{};score.streak=s.serie||0;tBest=s.tBest||{};unlocked=(s.unlocked||[]).filter(x=>/^w/.test(x));qBest=s.qBest||0;qTBest=s.qTBest||{};gold=Array.isArray(s.gold)?s.gold:[];goldDay=s.goldDay||"";}}catch(e){}}
-  function save(){try{localStorage.setItem("weanerdojo",JSON.stringify({deck,mode,dir,dia,best,goals,done,hist,serie:score.streak,tBest,unlocked,qBest,qTBest,gold,goldDay}))}catch(e){}}
+  let gold=[], goldDay="", patz={}, patzMode=false, patzDeck="", badges={}, lastLob="";
+  function load(){try{const s=JSON.parse(localStorage.getItem("weanerdojo")||"null");if(s){deck=DECKS[s.deck]?s.deck:deck;mode=s.mode||mode;dir=s.dir||dir;dia=s.dia||dia;best=s.best||0;goals=s.goals||0;done=s.done||{};hist=s.hist||{};score.streak=s.serie||0;tBest=s.tBest||{};unlocked=(s.unlocked||[]).filter(x=>/^w/.test(x));qBest=s.qBest||0;qTBest=s.qTBest||{};gold=Array.isArray(s.gold)?s.gold:[];goldDay=s.goldDay||"";patz=s.patz&&typeof s.patz==="object"?s.patz:{};badges=s.badges&&typeof s.badges==="object"?s.badges:{};}}catch(e){}}
+  function save(){try{localStorage.setItem("weanerdojo",JSON.stringify({deck,mode,dir,dia,best,goals,done,hist,serie:score.streak,tBest,unlocked,qBest,qTBest,gold,goldDay,patz,badges}))}catch(e){}}
   const pad=n=>String(n).padStart(2,"0");
   const keyOf=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
   function dayRec(){const k=keyOf(new Date());return hist[k]||(hist[k]={ok:0,no:0,best:0,topics:0});}
@@ -1077,7 +1110,9 @@ section.notes{display:flex;flex-direction:column;gap:12px}
   const W=c=>dia==="noe"&&c.noe?c.noe:c.wi;
   const exHtml=c=>{const e=c&&EX[c.id];if(!e)return "";const s=dia==="noe"&&e[3]?e[3]:e[0];return `<div class="ex"><div class="exl">${T("exLab")}</div><div class="exw">${esc(s)}</div><div class="exh">${esc(EN()?e[2]:e[1])}</div><button class="say sm" type="button" data-say="${esc(s)}">${T("listen")}</button></div>`;};
   const PLACE=()=>dia==="noe"?"Niederösterreich":"Wien";
-  const cmpHtml=c=>c.noe?`<div class="hint">${dia==="noe"?T("inWien")+" ":T("inNoe")+" "}<b>${esc(dia==="noe"?c.wi:c.noe)}</b></div>`:(dia==="noe"?`<div class="hint">${T("sameNoe")}</div>`:"");
+  const region=c=>!c||c.fake?"":c.noe?(dia==="noe"?"noe":"wien"):(c.deck==="way"||c.deck==="alt")?"wien":"both";
+  const rgHtml=c=>{const r=region(c);return r?`<span class="rg ${r}" title="${esc(T("rgTip_"+r))}">${esc(T("rg_"+r))}</span>`:"";};
+  const cmpHtml=c=>!c.noe&&dia==="noe"&&region(c)==="wien"?`<div class="hint">${T("onlyWien")}</div>`:c.noe?`<div class="hint">${dia==="noe"?T("inWien")+" ":T("inNoe")+" "}<b>${esc(dia==="noe"?c.wi:c.noe)}</b></div>`:(dia==="noe"?`<div class="hint">${T("sameNoe")}</div>`:"");
   const front=()=>dir==="mix"?(Math.random()<.5?"wi":"hd"):dir;
 
   // ---- Vorlesen ----
@@ -1104,6 +1139,10 @@ section.notes{display:flex;flex-direction:column;gap:12px}
   // Stapel-Prinzip: jede Karte kommt einmal dran, bevor neu gemischt wird
   const bags={};
   function pick(){
+    if(patzMode&&deck!==patzDeck)patzMode=false;
+    if(patzMode){const pl=patzList();if(pl.length){const c=pl.length>1?pl.filter(x=>!cur||x.id!==cur.id):pl;return rnd(c);}patzMode=false;}
+    {const pl=bonus?[]:patzList().filter(x=>deck==="all"?x.deck!=="schimpf":x.deck===deck).filter(x=>!cur||x.id!==cur.id);
+     if(pl.length&&Math.random()<.25)return rnd(pl);}
     const key=bonus?"all":deck,list=DECKS[key];
     if(!bags[key]||!bags[key].length){
       let b=shuffle(list);
@@ -1257,7 +1296,8 @@ section.notes{display:flex;flex-direction:column;gap:12px}
     const kk=qOk;setTimeout(()=>roundEnd(kk,passedNow),900);
   }
   function hit(){
-    goldSoon();
+    goldSoon();const pz=patzTrack(true);
+    if(patzMode){patzStep(true,pz);return;}
     if(Q()){qAnswer(true);return;}
     const d=dayRec();
     if(bonus){
@@ -1284,7 +1324,9 @@ section.notes{display:flex;flex-direction:column;gap:12px}
   }
   function requeue(){const key=bonus?"all":deck,b=bags[key];if(!cur||!b)return;if(b.some(x=>x.id===cur.id))return;b.splice(Math.max(0,b.length-2),0,cur);}
   function miss(){
-    goldSoon();requeue();
+    goldSoon();patzTrack(false);
+    if(patzMode){patzStep(false);return;}
+    requeue();
     if(Q()){qAnswer(false);return;}
     stat(false);const d=dayRec();d.no++;score.no++;topicReset();
     const wasBonus=bonus;bonus=false;
@@ -1364,8 +1406,7 @@ Kontext, die aktuelle Lernkarte: ${dia==="noe"?"Niederösterreichisch":"Wieneris
   const WD=["So","Mo","Di","Mi","Do","Fr","Sa"];
   function renderDays(){
     const d=dayRec();
-    $("#today").innerHTML=[[T("tOk"),d.ok],[T("tBest"),d.best],[T("tTopics"),d.topics],[T("tNo"),d.no]]
-      .map(([l,v])=>`<div class="tile"><span class="tv">${v}</span><span class="tl">${l}</span></div>`).join("");
+    renderStats();
     const days=[];for(let i=6;i>=0;i--){const t=new Date();t.setDate(t.getDate()-i);const k=keyOf(t);days.push({wd:(EN()?WD_EN:WD)[t.getDay()],date:pad(t.getDate())+"."+pad(t.getMonth()+1)+".",r:hist[k]||{ok:0,best:0}});}
     const max=Math.max(1,...days.map(x=>x.r.ok));
     $("#week").innerHTML=days.map((x,i)=>`<div class="bcol${i===6?" now":""}"><span class="bv">${x.r.ok}</span><div class="wbar"><div style="height:${x.r.ok/max*100}%"></div></div><span class="bwd">${x.wd}</span><span class="bd">${x.date}</span><span class="bs" title="Beste Serie">🔥${x.r.best}</span></div>`).join("");
@@ -1390,7 +1431,7 @@ Kontext, die aktuelle Lernkarte: ${dia==="noe"?"Niederösterreichisch":"Wieneris
   function signHtml(text,f,withQ=true,trc=""){
     const isJ=cur&&JUNGSET.has(cur);const lab=f==="wi"?`${isJ?"":crest()}${DIALEKT()}`:T("hd");
     const q=f==="wi"?T("qToHd"):`${isJ?"":crest()}${T("qToDia",{d:DIALEKT()})}`;
-    return `${bonus?`<span class="bonus-pill">${T("bonus")}</span>`:""}<div class="sign"><div class="lab">${lab}</div>${withQ?`<div class="to">${q}</div>`:""}<div class="w${lenCls(text)}">${esc(text)}</div>${trc?`<div class="tr">🇬🇧 ${esc(trc)}</div>`:""}</div>`;
+    return `${bonus?`<span class="bonus-pill">${T("bonus")}</span>`:""}<div class="sign">${rgHtml(cur)}<div class="lab">${lab}</div>${withQ?`<div class="to">${q}</div>`:""}<div class="w${lenCls(text)}">${esc(text)}</div>${trc?`<div class="tr">🇬🇧 ${esc(trc)}</div>`:""}</div>`;
   }
 
   function showCard(){
@@ -1401,7 +1442,8 @@ Kontext, die aktuelle Lernkarte: ${dia==="noe"?"Niederösterreichisch":"Wieneris
       <p class="hint card-hint">${T("hintFront")}</p>
       <div class="actions"><button class="btn" id="flip">${T("flip")}</button></div>`;
     $("#flip").onclick=()=>{card.innerHTML=backHtml(cur)+`<div class="actions"><p class="hint card-hint" style="flex-basis:100%;text-align:center;margin:0">${T("knew")}</p><button class="btn ghost" id="again">${T("no")}</button><button class="btn okb" id="next">${T("yes")}</button></div>`+askHtml();wireAsk(cur);card.querySelector(".sign")?.classList.add("ok");
-      $("#next").onclick=()=>{hit();showCard();};
+      $("#next").onclick=()=>{const sg=card.querySelector(".sign");if(sg){const st=document.createElement("div");st.className="stamp";st.textContent="LEIWAND";st.setAttribute("aria-hidden","true");sg.appendChild(st);}
+        hit();setTimeout(showCard,matchMedia("(prefers-reduced-motion:reduce)").matches?250:550);};
       $("#again").onclick=()=>{miss();showCard();};
     };
   }
@@ -1451,7 +1493,10 @@ Kontext, die aktuelle Lernkarte: ${dia==="noe"?"Niederösterreichisch":"Wieneris
       popStick(ok);
       const fb=$("#fb");fb.className="feedback "+(ok?"ok":"no");
       const picked=EVERY.find(x=>x.id===b.dataset.id);
-      let html=`<div>${esc((ok?T("right")+" ":T("wrong")+" ")+`${W(cur)} = ${cur.hd}`)}${regHtml(cur)}</div>`+trHtml(cur)+cmpHtml(cur);
+      let html;
+      if(ok){const l=nextLob();html=`<div class="lob">${esc(l[0])}</div>${EN()||l[1]?`<div class="lob-h">${esc(EN()?l[2]:l[1])}</div>`:""}<div>${esc(`${W(cur)} = ${cur.hd}`)}${regHtml(cur)}</div>`;}
+      else html=`<div class="lob">${esc(T("wosIsLos"))}</div><div>${T("richtigWaer")} <b>${esc(f==="wi"?cur.hd:W(cur))}</b>${regHtml(cur)}</div><div class="fb-eq">${esc(`${W(cur)} = ${cur.hd}`)}</div>`;
+      html+=trHtml(cur)+cmpHtml(cur);
       if(f==="hd")html+=sayHtml(cur);
       if(cur.note)html+=`<div class="calc">${esc(cur.note)}</div>`;
       html+=exHtml(cur);
@@ -1469,7 +1514,8 @@ Kontext, die aktuelle Lernkarte: ${dia==="noe"?"Niederösterreichisch":"Wieneris
   // Runde 1: Sticker beim Antworten + Antworten über dem Weiter-Knopf sichtbar halten
   const STICK_OK=["Leiwand! 🎉","Ur guat! 🎉","Bravo! ✨"], STICK_NO=["Na geh!","Fost hätt's passt!"];
   function popStick(ok){const s=card.querySelector(".sign");if(!s)return;
-    const t=document.createElement("div");t.className="stick"+(ok?"":" no");t.textContent=(ok?STICK_OK:STICK_NO)[Math.floor(Math.random()*(ok?STICK_OK:STICK_NO).length)];s.appendChild(t);
+    if(ok){const st=document.createElement("div");st.className="stamp";st.setAttribute("aria-hidden","true");st.textContent="LEIWAND";s.appendChild(st);}
+    else{const t=document.createElement("div");t.className="stick"+(ok?"":" no");t.textContent=rnd(STICK_NO);s.appendChild(t);}
     if(!ok)return;const cols=["#ffd23f","#c8102e","#6cc08f","#7fa6ea","#ff8ad8"];
     for(let i=0;i<22;i++){const d=document.createElement("div");d.className="conf";const e=i%4;d.style.background=cols[i%5];
       d.style.left=(e===0?-2:e===1?100:(i*13)%100)+"%";d.style.top=(e===2?-3:e===3?101:(i*17)%100)+"%";d.style.transform="rotate("+(i*37)+"deg)";d.style.animationDelay=(i%6)*30+"ms";s.appendChild(d);}}
@@ -1672,6 +1718,19 @@ Kontext, die aktuelle Lernkarte: ${dia==="noe"?"Niederösterreichisch":"Wieneris
     goldAll:["🏆 Alle gesammelt!","🏆 All collected!"],gwDays:["🔥 7 Tage in Folge","🔥 7 days in a row"],gwSkip:["Überspringen","Skip"],gwH:["A Wochn durchg'haltn!","A whole week, well done!"],
     gwSub:["Dafür deckst du ein Goldenes Wort auf.","You've earned a golden word."],gwLab:["GOLDENES WORT · ALT-WIENERISCH","GOLDEN WORD · OLD VIENNESE"],gwKeep:["In meine Sammlung","Add to my collection"],
     gwFoot:["Verdient, nicht gekauft · {n} von {m} Goldenen Wörtern","Earned, not bought · {n} of {m} golden words"],goldLock:["🔒 Noch verdeckt · 7 Tage in Folge lernen","🔒 Still hidden · learn 7 days in a row"],goldOn:["aufgedeckt am {d}","revealed on {d}"]});
+  Object.assign(UI,{wosIsLos:["Wos is los?","Wos is los? (What's up?)"],richtigWaer:["Richtig wär:","Correct would be:"],
+    rg_wien:["WIEN","VIENNA"],rg_noe:["NÖ","LOWER AT"],rg_both:["BEIDES","BOTH"],
+    rgTip_wien:["So sagt man's in Wien","How they say it in Vienna"],rgTip_noe:["So sagt man's in Niederösterreich","How they say it in Lower Austria"],rgTip_both:["Sagt man in Wien und in NÖ","Said in Vienna and Lower Austria"],
+    onlyWien:["Typisch Wien, in NÖ eher selten.","Typically Viennese, rarer in Lower Austria."],
+    stSerie:["Tage Serie","day streak"],stOk:["richtig","correct"],stThemen:["Themen","topics"],stGold:["Golden","Golden"],
+    bgOn:["geschafft am {d}","earned on {d}"],bgOff:["{n} Tage Serie · noch {r}","{n}-day streak · {r} to go"],
+    bg7:["🏅 Abzeichen „A Wochn“ freigeschaltet!","🏅 Badge “A whole week” unlocked!"],bg30:["🏅 Abzeichen „A ganzes Monat“: 30 Tage in Folge, Respekt!","🏅 Badge “A whole month”: 30 days in a row, respect!"],
+    patzT:["🎯 Deine Patzer","🎯 Your slip-ups"],patzP:["{n} Wörter hast du zuletzt falsch gehabt.","You recently got {n} words wrong."],patzP1:["1 Wort hast du zuletzt falsch gehabt.","You recently got 1 word wrong."],
+    patzRule:["Ein Wort fliegt raus, wenn du es 3× hintereinander richtig hast. Im normalen Quiz kommen Patzer öfter dran.","A word drops out after 3 correct answers in a row. In the normal quiz, slip-ups come up more often."],
+    patzGo:["Jetzt üben","Practise now"],patzRunT:["🎯 Patzer-Training","🎯 Slip-up training"],patzRunP:["Noch {n} Wörter. Jedes muss 3× hintereinander sitzen.","{n} words left. Each needs 3 correct in a row."],
+    patzEnd:["Training beenden","End training"],patzStart:["🎯 Patzer-Training: nur deine falschen Wörter.","🎯 Slip-up training: only the words you got wrong."],patzStop:["Training beendet, weiter im Thema.","Training ended, back to the topic."],
+    patzOk:["Sitzt! Noch {n}× richtig, dann is es raus. ({n2} Patzer übrig)","Got it! {n} more in a row and it's out. ({n2} left)"],patzNo:["Na geh, des kummt wieda. ({n} Patzer übrig)","Oops, it'll come back. ({n} left)"],
+    patzOut:["„{w}“ sitzt jetzt, raus aus den Patzern! Noch {n}.","“{w}” is nailed, out of your slip-ups! {n} left."],patzDone:["Alle Patzer ausbügelt. Leiwand! 🎉","All slip-ups fixed. Leiwand! 🎉"]});
   const learned=k=>{const r=hist[k];return !!r&&(r.ok+r.no)>0;};
   function learnStreak(){const t=new Date();if(!learned(keyOf(t)))t.setDate(t.getDate()-1);let n=0;while(learned(keyOf(t))){n++;t.setDate(t.getDate()-1);}return n;}
   const daysSince=k=>{if(!k)return 1e9;const [y,m,d]=k.split("-").map(Number);const a=new Date(y,m-1,d),b=new Date();b.setHours(0,0,0,0);return Math.round((b-a)/864e5);};
@@ -1680,12 +1739,13 @@ Kontext, die aktuelle Lernkarte: ${dia==="noe"?"Niederösterreichisch":"Wieneris
   function goldSoon(){clearTimeout(goldTimer);goldTimer=setTimeout(goldCheck,1200);}
   function goldCheck(){
     const today=keyOf(new Date());
-    if(!learned(today)||learnStreak()<7||daysSince(goldDay)<7)return;
-    const g=goldNext();if(!g)return;
     if(document.querySelector(".re-bg,.gw-bg")){goldTimer=setTimeout(goldCheck,1500);return;}
-    gold.push({id:g[0],d:today});goldDay=today;save();renderGold();showGold(g);
+    const nb=badgeCheck().map(([n])=>n);
+    const g=learned(today)&&learnStreak()>=7&&daysSince(goldDay)>=7?goldNext():null;
+    if(!g){if(nb.length)toast(T(nb.includes(30)?"bg30":"bg7"));return;}
+    gold.push({id:g[0],d:today});goldDay=today;save();renderGold();showGold(g,nb);
   }
-  function showGold(g){
+  function showGold(g,nb){nb=nb||[];
     const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
     const o=document.createElement("div");o.className="gw-bg"+(calm?"":" play");o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-labelledby","gwT");
     o.innerHTML=`<div class="gw-box"><div class="gw-top"><span>${esc(T("gwDays"))}</span><button type="button" class="gw-skip">${esc(T("gwSkip"))}</button></div>
@@ -1696,7 +1756,7 @@ Kontext, die aktuelle Lernkarte: ${dia==="noe"?"Niederösterreichisch":"Wieneris
         <div class="gw-mean">${esc(EN()?g[3]:g[2])}</div><div class="gw-ex">„${esc(g[4])}“</div><div class="gw-exh">${esc(EN()?g[6]:g[5])}</div>
         <button class="say sm" type="button" data-say="${esc(g[4])}">${T("listen")}</button></div></div>
       <button type="button" class="gw-keep">${esc(T("gwKeep"))}</button>
-      <p class="gw-foot">${esc(T("gwFoot",{n:gold.length,m:GOLD.length}))}</p></div>`;
+      <p class="gw-foot">${nb.map(n=>esc(T("bg"+n))+"<br>").join("")}${esc(T("gwFoot",{n:gold.length,m:GOLD.length}))}</p></div>`;
     document.body.appendChild(o);
     const back=document.activeElement;
     const close=()=>{o.remove();if(back&&back.focus)back.focus({preventScroll:true});};
@@ -1706,10 +1766,56 @@ Kontext, die aktuelle Lernkarte: ${dia==="noe"?"Niederösterreichisch":"Wieneris
     o.querySelector(".gw-skip").focus({preventScroll:true});
     if(!calm)setTimeout(()=>o.classList.remove("play"),3000);
   }
-  function renderGold(){
-    const b=$("#goldBtn");if(!b)return;
-    b.innerHTML=`<span>${T("goldRow",{n:gold.length,m:GOLD.length})}<br><span class="gr-s">${gold.length>=GOLD.length?T("goldAll"):T("goldRowS",{d:learnStreak()})}</span></span><span aria-hidden="true">›</span>`;
+  function renderGold(){renderStats();}
+  // ---- Statistik-Zeile + Serien-Abzeichen (Runde 6) ----
+  const BADGES=[[7,"A Wochn","A whole week"],[30,"A ganzes Monat","A whole month"]];
+  function renderStats(){
+    const el=$("#today");if(!el)return;
+    let tot=0;for(const k in hist)tot+=hist[k].ok||0;
+    el.innerHTML=`<div><b>${learnStreak()}</b><span>${esc(T("stSerie"))}</span></div><div><b>${tot}</b><span>${esc(T("stOk"))}</span></div><div><b>${doneCount()}/${CAMP.length}</b><span>${esc(T("stThemen"))}</span></div><button type="button" id="goldBtn" aria-label="${esc(T("goldT"))}"><b>${gold.length}/${GOLD.length}</b><span>✨ ${esc(T("stGold"))}</span></button>`;
+    $("#goldBtn").onclick=openGold;
+    const st=learnStreak();
+    $("#badges").innerHTML=BADGES.map(([n,de,en])=>{const on=!!badges[n];return `<div class="badge${on?" on":""} b${n}"><i aria-hidden="true">${n}</i><div><b>${esc(EN()?en:de)}</b><span>${esc(on?T("bgOn",{d:badges[n].split("-").reverse().join(".")}):T("bgOff",{n,r:Math.max(0,n-st)}))}</span></div></div>`;}).join("");
   }
+  function toast(t){const o=document.createElement("div");o.className="toast";o.setAttribute("role","status");o.textContent=t;document.body.appendChild(o);setTimeout(()=>o.remove(),3500);}
+  function badgeCheck(){
+    const st=learnStreak(),today=keyOf(new Date());if(!learned(today))return [];
+    const neu=BADGES.filter(([n])=>st>=n&&!badges[n]);neu.forEach(([n])=>badges[n]=today);
+    if(neu.length){save();renderStats();}
+    return neu;
+  }
+  // ---- Patzer: falsche Wörter sammeln, raus nach 3x richtig in Folge (Runde 6) ----
+  const byId=id=>EVERY.find(x=>x.id===id);
+  function patzList(){return Object.keys(patz).map(byId).filter(c=>c&&(c.deck!=="schimpf"||adult()));}
+  function patzTrack(ok){
+    if(!cur||cur.fake||!byId(cur.id))return false;
+    if(!ok){patz[cur.id]=0;renderPatz();return false;}
+    if(!(cur.id in patz))return false;
+    patz[cur.id]=(patz[cur.id]|0)+1;
+    if(patz[cur.id]>=3){delete patz[cur.id];renderPatz();return true;}
+    renderPatz();return false;
+  }
+  function patzStep(ok,out){
+    const d=dayRec();if(ok){d.ok++;score.ok++;}else{d.no++;score.no++;}stat(ok);
+    const left=patzList().length;
+    if(!left){patzMode=false;setMsg(T("patzDone"),"good");}
+    else setMsg(out?T("patzOut",{w:W(cur),n:left}):ok?T("patzOk",{n:3-(patz[cur.id]|0),n2:left}):T("patzNo",{n:left}),ok?"good":"bad");
+    save();renderScore();renderDays();renderPatz();
+  }
+  function renderPatz(){
+    const box=$("#patzBox");if(!box)return;const pl=patzList();
+    if(!pl.length&&!patzMode){box.hidden=true;box.innerHTML="";return;}
+    box.hidden=false;
+    const chips=pl.slice(0,3).map(c=>`<span>${esc(W(c))}</span>`).join("")+(pl.length>3?`<span>+${pl.length-3}</span>`:"");
+    box.innerHTML=patzMode
+      ?`<h2>${esc(T("patzRunT"))}</h2><p>${esc(T("patzRunP",{n:pl.length}))}</p><div class="patz-btns"><button class="btn ghost" type="button" id="patzEnd">${esc(T("patzEnd"))}</button></div>`
+      :`<h2>${esc(T("patzT"))}</h2><p>${esc(T(pl.length===1?"patzP1":"patzP",{n:pl.length}))}</p><div class="patz-chips">${chips}</div><p>${esc(T("patzRule"))}</p><div class="patz-btns"><button class="btn" type="button" id="patzGo">${esc(T("patzGo"))}</button></div>`;
+    const go=$("#patzGo");if(go)go.onclick=()=>{patzMode=true;patzDeck=deck;bonus=false;setMsg(T("patzStart"),"");renderPatz();render();$("#streak").scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});};
+    const en=$("#patzEnd");if(en)en.onclick=()=>{patzMode=false;setMsg(T("patzStop"),"");renderPatz();render();};
+  }
+  // ---- Lob wechselt, nie 2x hintereinander dasselbe (Runde 6) ----
+  const LOB=[["Leiwand!","","Leiwand = great"],["Ur guat!","","Ur guat = really good"],["Bist a Hawara!","Hawara = Kumpel","Hawara = buddy"]];
+  function nextLob(){const c=LOB.filter(l=>l[0]!==lastLob);const l=rnd(c);lastLob=l[0];return l;}
   function openGold(){
     $("#goldList").innerHTML=GOLD.map(g=>{const h=gold.find(x=>x.id===g[0]);
       return h?`<div class="gold-item"><div class="dt">${esc(T("goldOn",{d:h.d.split("-").reverse().join(".")}))}</div><div class="wi">${esc(g[1])}</div><div class="hd">${esc(EN()?g[3]:g[2])}</div><div class="gx">„${esc(g[4])}“ · ${esc(EN()?g[6]:g[5])}</div></div>`
@@ -1717,13 +1823,12 @@ Kontext, die aktuelle Lernkarte: ${dia==="noe"?"Niederösterreichisch":"Wieneris
     document.querySelectorAll("#goldAlbum [data-i18n]").forEach(el=>{el.innerHTML=T(el.dataset.i18n);});
     $("#goldAlbum").hidden=false;$("#goldX").focus();
   }
-  $("#goldBtn").onclick=openGold;
-  $("#goldX").onclick=()=>{$("#goldAlbum").hidden=true;$("#goldBtn").focus();};
+  $("#goldX").onclick=()=>{$("#goldAlbum").hidden=true;const g=$("#goldBtn");if(g)g.focus();};
   $("#goldAlbum").addEventListener("click",e=>{if(e.target.id==="goldAlbum")$("#goldAlbum").hidden=true;});
   $("#goldAlbum").addEventListener("keydown",e=>{if(e.key==="Escape")$("#goldAlbum").hidden=true;});
-  $("#langBtn").addEventListener("click",()=>setTimeout(()=>{renderGold();renderSpruch();},0));
+  $("#langBtn").addEventListener("click",()=>setTimeout(()=>{renderGold();renderSpruch();renderPatz();},0));
   // ---- Was ist neu? (Changelog) ----
-  const NEWS=[{"d": "2026-12-18", "i": [["<b>✨ Goldenes Wort</b>: 7 Tage in Folge lernen und ein seltenes Wort aus dem alten Wien aufdecken. Deine Sammlung findest du beim Tageshighscore.", "<b>✨ Golden word</b>: learn 7 days in a row and reveal a rare word from old Vienna. Your collection is next to the daily high score."], ["<b>Erklärung gut lesbar</b>: der Weiter-Knopf am Handy verdeckt die Erklärung nicht mehr.", "<b>Explanation readable</b>: on phones the Next button no longer covers the explanation."], ["<b>Kopfzeile</b>: kürzerer Titel „Wien / NÖ“, der 😂-Zähler zeigt jetzt „Themen“.", "<b>Header</b>: shorter title “Wien / NÖ”, the 😂 counter now says “topics”."]]}, {"d": "2026-12-15", "i": [["<b>🏅 statt ✓</b>: bestandene Themen haben jetzt eine Medaille, damit man sie nicht mit der Auswahl verwechselt.", "<b>🏅 instead of ✓</b>: passed topics now get a medal, so they don't look like the current selection."], ["<b>Runden-Abschluss</b>: nach 20 Fragen gibt's Konfetti, dein Ergebnis und die Wahl: nochmal oder nächstes Thema.", "<b>Round finish</b>: after 20 questions you get confetti, your score and a choice: again or next topic."], ["<b>Sprache im Start-Fenster</b>: DE/EN jetzt direkt oben umschaltbar.", "<b>Language in the start window</b>: switch DE/EN right at the top."]]}, {"d": "2026-12-11", "i": [["<b>Thema immer ganz lesbar</b>.", "<b>Topic name always fully readable</b>."], ["<b>Ruhiger Start</b>: im Start-Fenster scrollt nur noch das Fenster.", "<b>Calmer start</b>: in the start window only the window scrolls."]]}, {"d": "2026-12-10", "i": [["<b>Neues Wort</b>: die Fasche (elastische Binde) in „Begrüßen &amp; Alltag“, mit Beispielsatz.", "<b>New word</b>: die Fasche (elastic bandage) in “Greetings &amp; everyday”, with an example sentence."], ["<b>Mehr Platz für die Antworten</b>: die Regeln findest du hinter ⓘ.", "<b>More room for answers</b>: the rules are behind ⓘ."]]}, {"d": "2026-12-09", "i": [["<b>Alles auf einen Blick</b>: Frage und alle Antworten passen ohne Scrollen aufs Handy, die Regeln findest du hinter ⓘ.", "<b>Everything at a glance</b>: question and all answers fit on your phone without scrolling, rules are behind ⓘ."], ["<b>Sticker</b> bei jeder Antwort: „Leiwand!“ mit Konfetti, wenn's passt.", "<b>Stickers</b> on every answer: “Leiwand!” with confetti when you're right."], ["<b>Schnellerer Start</b>: drei Themen zum Loslegen, der Rest unter „＋ weitere Themen“.", "<b>Quicker start</b>: three topics to begin with, the rest under “＋ more topics”."]]}, {"d": "2026-12-08", "i": [["<b>✓ und ✗ bei den Antworten</b>: du siehst sofort, was richtig war.", "<b>✓ and ✗ on answers</b>: you see right away what was correct."], ["<b>Falsche Karten kommen wieder</b>: was du nicht gewusst hast, fragt das Dojo später nochmal.", "<b>Missed cards come back</b>: whatever you didn't know, the Dojo asks again later."], ["<b>Weiter-Knopf unten</b> am Daumen, und beim Themenwechsel fragt das Dojo kurz nach.", "<b>Next button at the bottom</b> by your thumb, and the Dojo checks before switching topics."]]}, {"d": "2026-11-26", "i": [["<b>Intro-Video</b>: beim ersten Besuch zeigt ein kurzer Clip, was das Dojo kann (ohne Ton, überspringbar, auf Deutsch oder Englisch).", "<b>Intro video</b>: on your first visit a short clip shows what the Dojo can do (no sound, skippable, in German or English)."]]}, {"d": "2026-11-16", "i": [["<b>Beispielsätze</b>: jedes Wort jetzt auch im ganzen Satz, mit Übersetzung und zum Anhören.", "<b>Example sentences</b>: every word now also in a full sentence, translated and with audio."], ["Neues Thema <b>💬 Ganze Sätze</b>: ganze Sätze übersetzen statt einzelner Wörter.", "New topic <b>💬 Whole sentences</b>: translate full sentences instead of single words."], ["<b>Dunkelmodus</b> ist jetzt Standard. Hell geht weiter über den ☀️-Knopf.", "<b>Dark mode</b> is now the default. Light mode is still one tap on ☀️."]]}, {"d": "2026-11-11", "i": [["<b>Ruhigeres Design</b>: weniger Rot, Quiz rückt nach oben.", "<b>Calmer design</b>: less red, quiz moves up."], ["Neuer Reiter <b>Jugendsprache</b>", "New tab <b>Youth slang</b>"], ["<b>Start-Pop-up</b>: Dialekt, Thema und 🔞 Schimpfen gleich zu Beginn wählen.", "<b>Start pop-up</b>: choose dialect, topic and 🔞 swearing right away."]]}, {"d": "2026-11-10", "i": [["<b>🏆 Bestenliste</b>: deine längste Serie eintragen, ohne Anmeldung.", "<b>🏆 Leaderboard</b>: submit your longest streak, no account needed."], ["Bewerten, Karte melden und Mitbestimmen jetzt direkt im Dojo.", "Rate, report cards and vote right inside the Dojo."]]}];
+  const NEWS=[{"d": "2026-12-18", "i": [["<b>✨ Goldenes Wort & 🏅 Abzeichen</b>: 7 Tage in Folge lernen deckt ein seltenes Alt-Wiener Wort auf, dazu Abzeichen für 7 und 30 Tage Serie.", "<b>✨ Golden word & 🏅 badges</b>: learn 7 days in a row to reveal a rare Old Viennese word, plus badges for 7- and 30-day streaks."], ["<b>🎯 Deine Patzer</b>: falsche Wörter landen in einem eigenen Übungs-Deck und kommen im Quiz öfter. Karten zeigen jetzt <b>Wien</b>, <b>NÖ</b> oder <b>beides</b>.", "<b>🎯 Your slip-ups</b>: wrong words go into their own practice deck and come up more often. Cards now show <b>Vienna</b>, <b>Lower Austria</b> or <b>both</b>."], ["<b>Mehr Schmäh</b>: wechselndes Lob, „Wos is los?“ bei Falsch mit der richtigen Antwort, LEIWAND-Stempel, eine Statistik-Zeile, kürzerer Titel und die Erklärung steht über dem Weiter-Knopf.", "<b>More Viennese wit</b>: changing praise, “Wos is los?” with the right answer when wrong, a LEIWAND stamp, one stats row, a shorter title and the explanation sits above the Next button."]]}, {"d": "2026-12-15", "i": [["<b>🏅 statt ✓</b>: bestandene Themen haben jetzt eine Medaille, damit man sie nicht mit der Auswahl verwechselt.", "<b>🏅 instead of ✓</b>: passed topics now get a medal, so they don't look like the current selection."], ["<b>Runden-Abschluss</b>: nach 20 Fragen gibt's Konfetti, dein Ergebnis und die Wahl: nochmal oder nächstes Thema.", "<b>Round finish</b>: after 20 questions you get confetti, your score and a choice: again or next topic."], ["<b>Sprache im Start-Fenster</b>: DE/EN jetzt direkt oben umschaltbar.", "<b>Language in the start window</b>: switch DE/EN right at the top."]]}, {"d": "2026-12-11", "i": [["<b>Thema immer ganz lesbar</b>.", "<b>Topic name always fully readable</b>."], ["<b>Ruhiger Start</b>: im Start-Fenster scrollt nur noch das Fenster.", "<b>Calmer start</b>: in the start window only the window scrolls."]]}, {"d": "2026-12-10", "i": [["<b>Neues Wort</b>: die Fasche (elastische Binde) in „Begrüßen &amp; Alltag“, mit Beispielsatz.", "<b>New word</b>: die Fasche (elastic bandage) in “Greetings &amp; everyday”, with an example sentence."], ["<b>Mehr Platz für die Antworten</b>: die Regeln findest du hinter ⓘ.", "<b>More room for answers</b>: the rules are behind ⓘ."]]}, {"d": "2026-12-09", "i": [["<b>Alles auf einen Blick</b>: Frage und alle Antworten passen ohne Scrollen aufs Handy, die Regeln findest du hinter ⓘ.", "<b>Everything at a glance</b>: question and all answers fit on your phone without scrolling, rules are behind ⓘ."], ["<b>Sticker</b> bei jeder Antwort: „Leiwand!“ mit Konfetti, wenn's passt.", "<b>Stickers</b> on every answer: “Leiwand!” with confetti when you're right."], ["<b>Schnellerer Start</b>: drei Themen zum Loslegen, der Rest unter „＋ weitere Themen“.", "<b>Quicker start</b>: three topics to begin with, the rest under “＋ more topics”."]]}, {"d": "2026-12-08", "i": [["<b>✓ und ✗ bei den Antworten</b>: du siehst sofort, was richtig war.", "<b>✓ and ✗ on answers</b>: you see right away what was correct."], ["<b>Falsche Karten kommen wieder</b>: was du nicht gewusst hast, fragt das Dojo später nochmal.", "<b>Missed cards come back</b>: whatever you didn't know, the Dojo asks again later."], ["<b>Weiter-Knopf unten</b> am Daumen, und beim Themenwechsel fragt das Dojo kurz nach.", "<b>Next button at the bottom</b> by your thumb, and the Dojo checks before switching topics."]]}, {"d": "2026-11-26", "i": [["<b>Intro-Video</b>: beim ersten Besuch zeigt ein kurzer Clip, was das Dojo kann (ohne Ton, überspringbar, auf Deutsch oder Englisch).", "<b>Intro video</b>: on your first visit a short clip shows what the Dojo can do (no sound, skippable, in German or English)."]]}, {"d": "2026-11-16", "i": [["<b>Beispielsätze</b>: jedes Wort jetzt auch im ganzen Satz, mit Übersetzung und zum Anhören.", "<b>Example sentences</b>: every word now also in a full sentence, translated and with audio."], ["Neues Thema <b>💬 Ganze Sätze</b>: ganze Sätze übersetzen statt einzelner Wörter.", "New topic <b>💬 Whole sentences</b>: translate full sentences instead of single words."], ["<b>Dunkelmodus</b> ist jetzt Standard. Hell geht weiter über den ☀️-Knopf.", "<b>Dark mode</b> is now the default. Light mode is still one tap on ☀️."]]}, {"d": "2026-11-11", "i": [["<b>Ruhigeres Design</b>: weniger Rot, Quiz rückt nach oben.", "<b>Calmer design</b>: less red, quiz moves up."], ["Neuer Reiter <b>Jugendsprache</b>", "New tab <b>Youth slang</b>"], ["<b>Start-Pop-up</b>: Dialekt, Thema und 🔞 Schimpfen gleich zu Beginn wählen.", "<b>Start pop-up</b>: choose dialect, topic and 🔞 swearing right away."]]}, {"d": "2026-11-10", "i": [["<b>🏆 Bestenliste</b>: deine längste Serie eintragen, ohne Anmeldung.", "<b>🏆 Leaderboard</b>: submit your longest streak, no account needed."], ["Bewerten, Karte melden und Mitbestimmen jetzt direkt im Dojo.", "Rate, report cards and vote right inside the Dojo."]]}];
   Object.assign(UI,{exLab:["💬 Im Satz","💬 In a sentence"]});
   Object.assign(UI,{newsT:["🆕 Neu im Dojo","🆕 New in the Dojo"],newsP:["Seit deinem letzten Besuch ist dazugekommen:","New since your last visit:"],newsOk:["Leiwand, weiter! 👍","Great, let's go! 👍"],newsH:["🆕 Was ist neu?","🆕 What's new?"],newsS:["Alle Neuerungen im Dojo, die neuesten zuerst","Every Dojo update, newest first"]});
   const fmtD=d=>d.split("-").reverse().join(".");
@@ -1731,7 +1836,7 @@ Kontext, die aktuelle Lernkarte: ${dia==="noe"?"Niederösterreichisch":"Wieneris
   function renderNews(){$("#newsAll").innerHTML=newsHtml(NEWS);}
   $("#langBtn").addEventListener("click",()=>setTimeout(renderNews,0));
   $("#nowChip").onclick=openStart;
-  load();if(deck==="schimpf"&&!adult())deck="greet";applyLang();nextSpruch();renderSpruch();renderTabs();renderScore();renderDays();renderLife();if(Q())setMsg(T("qStart",{n:QN,p:PASS}));render();loadHs();
+  load();if(deck==="schimpf"&&!adult())deck="greet";applyLang();nextSpruch();renderSpruch();renderTabs();renderScore();renderDays();renderLife();if(Q())setMsg(T("qStart",{n:QN,p:PASS}));render();loadHs();renderPatz();
   renderNow();document.querySelectorAll("#newsBox [data-i18n]").forEach(el=>{el.innerHTML=T(el.dataset.i18n);});renderNews();introThen(()=>{if(showStart)openStart();});
 })();
 </script>
